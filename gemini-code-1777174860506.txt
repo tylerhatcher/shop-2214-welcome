@@ -1,0 +1,427 @@
+from weasyprint import HTML
+import os
+
+# The full HTML content as prepared in the previous turn
+html_content = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop 2214 — Staff Welcome Packet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600;1,700&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Lora:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+    /* ══ RESET & TOKENS ══════════════════════════════ */
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+
+    :root {
+      --black:   #111111;
+      --ink:     #1E1E1E;
+      --dark:    #2D2D2D;
+      --mid:     #565656;
+      --muted:   #7A7A7A;
+      --rule:    #C4C4C4;
+      --fog:     #E6E6E6;
+      --paper:   #F9F8F6; 
+      --off:     #F8F7F5;
+      --white:   #FEFEFE;
+
+      --f-display: 'Playfair Display', Georgia, serif;
+      --f-mono:    'DM Mono', monospace;
+      --f-body:    'Lora', Georgia, serif;
+
+      --gap: 88px;
+      --max: 920px;
+    }
+
+    body {
+      background: var(--white);
+      color: var(--ink);
+      font-family: var(--f-body);
+      font-size: 16px;
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ══ NAV ═════════════════════════════════════════ */
+    .nav {
+      position: fixed; top:0; left:0; right:0; z-index:200;
+      background: var(--white);
+      border-bottom: 1px solid var(--rule);
+      display: flex; align-items:center; justify-content:space-between;
+      padding: 0 56px; height: 52px;
+    }
+    .nav-id {
+      font-family: var(--f-mono); font-size:10px;
+      letter-spacing:.18em; text-transform:uppercase; color:var(--muted);
+    }
+    .nav-links { display:flex; gap:32px; list-style:none; }
+    .nav-links a {
+      font-family:var(--f-mono); font-size:9px; letter-spacing:.16em;
+      text-transform:uppercase; color:var(--muted); text-decoration:none;
+      transition:color .15s;
+    }
+    .nav-links a:hover { color:var(--ink); }
+
+    /* ══ HERO ════════════════════════════════════════ */
+    .hero {
+      min-height: 100vh;
+      background: var(--paper);
+      display: grid;
+      grid-template-rows: 1fr auto;
+      padding-top: 52px;
+      border-bottom: 1px solid var(--rule);
+      overflow: hidden;
+      position: relative;
+    }
+    .hero::before {
+      content:'';
+      position:absolute; inset:0;
+      background-image: repeating-linear-gradient(-55deg, transparent, transparent 48px, rgba(0,0,0,.015) 48px, rgba(0,0,0,.015) 49px);
+      pointer-events:none;
+    }
+    .hero-body {
+      display:flex; flex-direction:column; justify-content:flex-end;
+      padding: 80px 64px 56px;
+      position:relative; z-index:2;
+    }
+    .hero-kicker {
+      font-family:var(--f-mono); font-size:10px; letter-spacing:.22em;
+      text-transform:uppercase; color:var(--muted);
+      margin-bottom:28px;
+      animation: fadeUp .8s ease both;
+    }
+    .hero-headline {
+      font-family: var(--f-display); font-size: clamp(56px, 10vw, 128px);
+      font-weight: 900; line-height: .92; letter-spacing: -.02em;
+      color: var(--black); animation: fadeUp .8s ease .06s both;
+    }
+    .hero-headline .outline { -webkit-text-stroke: 1.5px var(--rule); color: transparent; }
+    .hero-sub {
+      font-family: var(--f-display); font-style: italic; font-size: clamp(18px, 2.2vw, 24px);
+      color: var(--muted); margin-top: 28px; max-width: 500px; line-height: 1.45;
+      animation: fadeUp .8s ease .12s both;
+    }
+    .hero-foot {
+      display:flex; align-items:center; justify-content:space-between;
+      padding: 18px 64px; border-top: 1px solid var(--rule);
+      position:relative; z-index:2; animation: fadeUp .8s ease .2s both;
+    }
+    .hbadge {
+      font-family:var(--f-mono); font-size:9px; letter-spacing:.16em;
+      text-transform:uppercase; color:var(--muted);
+      border:1px solid var(--rule); padding:6px 14px; margin-right:12px;
+    }
+    .hero-addr { font-family:var(--f-mono); font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+
+    /* ══ WRAPPERS & MARKERS ══════════════════════════ */
+    .wrap { max-width: var(--max); margin: 0 auto; padding: var(--gap) 64px; }
+    .wrap-full { padding: var(--gap) 64px; }
+    .bg-paper { background:var(--paper); }
+    .bg-off   { background:var(--off); }
+    .bg-white { background:var(--white); }
+
+    .marker { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+    .marker-num { font-family:var(--f-mono); font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); background:var(--fog); padding:4px 10px; }
+    .marker-label { font-family:var(--f-mono); font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+    .marker-rule { flex:1; height:1px; background:var(--rule); max-width:56px; }
+
+    /* ══ TYPOGRAPHY ══════════════════════════════════ */
+    .t-display { font-family: var(--f-display); font-size: clamp(40px, 5.5vw, 72px); font-weight: 900; line-height: 1.0; color: var(--black); letter-spacing: -.01em; }
+    .t-display .outline { -webkit-text-stroke: 1.5px var(--rule); color: transparent; }
+    .t-display .it { font-style:italic; font-weight:700; }
+    .t-serif-lg { font-family:var(--f-display); font-size: clamp(26px, 3.5vw, 40px); font-weight:700; line-height:1.2; color:var(--black); }
+    .t-body p { font-size: 15.5px; line-height:1.85; color:var(--dark); margin-bottom: 18px; }
+    .t-sig { font-family:var(--f-display); font-style:italic; font-size:22px; color:var(--dark); margin-top:32px; }
+
+    /* ══ CONCEPT CARDS & STATS ═══════════════════════ */
+    .concepts { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--rule); margin-top:40px; }
+    .concept-card { background:var(--white); padding:44px 40px; }
+    .cc-bar { width:28px; height:2px; background:var(--black); margin-bottom:24px; }
+    .cc-tag { font-family:var(--f-mono); font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+    .cc-name { font-family:var(--f-display); font-size:32px; font-weight:900; color:var(--black); margin-bottom:18px; line-height:1; }
+    .cc-body { font-size:14.5px; line-height:1.78; color:var(--mid); }
+    .cc-social { font-family:var(--f-mono); font-size:10px; letter-spacing:.12em; color:var(--muted); margin-top:18px; display:block; text-decoration:none; }
+
+    .stats-bar { display:grid; grid-template-columns:repeat(4,1fr); background:var(--fog); gap:1px; border:1px solid var(--rule); border-top:none; }
+    .stat-cell { background:var(--off); padding:24px 20px; text-align:center; }
+    .stat-val { font-family:var(--f-display); font-size:28px; font-weight:900; color:var(--dark); display:block; line-height:1; }
+    .stat-lbl { font-family:var(--f-mono); font-size:9px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-top:6px; display:block; }
+
+    /* ══ FOUNDERS ════════════════════════════════════ */
+    .fc-grounds-row { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rule); margin-bottom: 1px; }
+    .founder-card { background: var(--off); padding: 40px 36px; display: flex; flex-direction: column; }
+    .fc-divider { width: 24px; height: 1px; background: var(--rule); margin-bottom: 20px; }
+    .fc-brand { font-family: var(--f-mono); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+    .fc-name { font-family: var(--f-display); font-size: 22px; font-weight: 700; color: var(--black); margin-bottom: 4px; line-height: 1.2; }
+    .fc-role { font-family: var(--f-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+    .fc-bio { font-size: 14px; line-height: 1.78; color: var(--mid); flex: 1; }
+    .history-band { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 40px 0; margin-top: 40px; display: grid; grid-template-columns: 120px 1fr; gap: 40px; align-items: start; }
+    .hist-year { font-family: var(--f-display); font-size: 48px; font-weight: 900; color: var(--fog); line-height: 1; text-align: right; }
+    .hist-body { font-size: 14.5px; line-height: 1.8; color: var(--mid); }
+
+    /* ══ CHECKLIST ════════════════════════════════════ */
+    .checklist-section { background:var(--paper); }
+    .cl-columns { display:grid; grid-template-columns:1fr 1fr; gap:48px; margin-top:48px; }
+    .cl-group { margin-bottom:36px; }
+    .cl-group-label { font-family:var(--f-mono); font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--rule); padding-bottom:10px; margin-bottom:16px; }
+    .cl-item { display:grid; grid-template-columns:20px 1fr; gap:12px; align-items:start; margin-bottom:11px; cursor:pointer; }
+    .cl-item input[type=checkbox] { appearance:none; -webkit-appearance:none; width:14px; height:14px; margin-top:4px; border:1px solid var(--rule); cursor:pointer; position:relative; transition:background .12s; flex-shrink:0; }
+    .cl-item input:checked { background:var(--dark); border-color:var(--dark); }
+    .cl-item input:checked::after { content:'✓'; position:absolute; top:-2px; left:1px; font-size:10px; color:var(--white); font-family:var(--f-mono); }
+    .cl-item label { font-size:13.5px; color:var(--mid); line-height:1.55; cursor:pointer; }
+    .cl-item input:checked + label { color:var(--muted); text-decoration:line-through; text-decoration-color:var(--rule); }
+    
+    .progress-row { display:flex; align-items:center; gap:18px; margin-bottom:40px; }
+    .progress-track { flex:1; height:1px; background:var(--rule); position:relative; }
+    .progress-fill { position:absolute; top:0; left:0; height:1px; background:var(--dark); width:0%; transition:width .4s ease; }
+    .progress-dot { position:absolute; top:-4px; width:9px; height:9px; border-radius:50%; background:var(--dark); border:1px solid var(--white); transition:left .4s ease; left:0%; }
+    .progress-lbl { font-family:var(--f-mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+
+    #submitBtn {
+        background: var(--black); color: var(--white); font-family: var(--f-mono); 
+        font-size: 11px; letter-spacing: .2em; text-transform: uppercase; 
+        padding: 18px 40px; border: none; cursor: pointer; display: none;
+        transition: opacity 0.3s;
+    }
+    #submitBtn:hover { opacity: 0.8; }
+
+    /* ══ VALUES & ESSENTIALS ═════════════════════════ */
+    .value-row { display:grid; grid-template-columns:52px 1fr; border-top:1px solid var(--rule); padding:26px 0; gap:24px; }
+    .v-num { font-family:var(--f-display); font-style:italic; font-size:30px; color:var(--fog); line-height:1; }
+    .v-title { font-family:var(--f-display); font-size:18px; font-weight:700; color:var(--black); margin-bottom:6px; }
+    .v-body { font-size:14px; color:var(--mid); line-height:1.75; }
+    .essentials-table { width:100%; border-collapse:collapse; margin-top:44px; }
+    .essentials-table tr { border-top:1px solid var(--rule); }
+    .essentials-table td { padding:16px 0; vertical-align:top; font-size:14px; color:var(--mid); }
+    .essentials-table td:first-child { font-family:var(--f-mono); font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); width:156px; padding-right:28px; }
+
+    /* ══ FOOTER ══════════════════════════════════════ */
+    .site-footer { background:var(--paper); border-top:1px solid var(--rule); padding: 64px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:48px; }
+    .sf-col-title { font-family:var(--f-mono); font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--rule); }
+    .sf-col-body { font-family:var(--f-mono); font-size:11px; color:var(--muted); line-height:1.9; }
+    .sf-wordmark { grid-column:1/-1; padding-top:40px; border-top:1px solid var(--rule); font-family:var(--f-display); font-style:italic; font-size:clamp(28px,5vw,52px); font-weight:900; color:var(--fog); }
+
+    /* ══ ANIMATIONS ══════════════════════════════════ */
+    @keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+    .reveal { opacity:0; transform:translateY(20px); transition: all .65s ease; }
+    .reveal.on { opacity:1; transform:translateY(0); }
+
+    @media (max-width:768px) {
+      .nav { padding:0 24px; } .nav-links { display:none; }
+      .hero-body, .hero-foot { padding-left:28px; padding-right:28px; }
+      .wrap, .wrap-full { padding:60px 28px; }
+      .concepts, .fc-grounds-row, .cl-columns, .history-band { grid-template-columns:1fr; }
+      .stats-bar { grid-template-columns:1fr 1fr; }
+      .site-footer { grid-template-columns:1fr; padding:40px 28px; }
+    }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+  <span class="nav-id">Shop 2214 · Staff Welcome Packet</span>
+  <ul class="nav-links">
+    <li><a href="#welcome">Welcome</a></li>
+    <li><a href="#concepts">The Concepts</a></li>
+    <li><a href="#founders">Founders</a></li>
+    <li><a href="#checklist">Checklist</a></li>
+    <li><a href="#values">Values</a></li>
+  </ul>
+</nav>
+
+<section class="hero">
+  <div class="hero-body">
+    <p class="hero-kicker">Employee Welcome Packet · Birmingham, AL · Est. 2016 + 2023</p>
+    <h1 class="hero-headline">SHOP<br><span class="outline">2214</span></h1>
+    <p class="hero-sub">One address. Two concepts. A bunch of misfits who built a place where everyone has a seat.</p>
+  </div>
+  <div class="hero-foot">
+    <div><span class="hbadge">☕ Grounds</span><span class="hbadge">· basic.</span></div>
+    <span class="hero-addr">2214 2nd Ave N · Birmingham, AL 35203</span>
+  </div>
+</section>
+
+<section id="welcome" class="bg-white">
+  <div class="wrap">
+    <div class="marker reveal"><span class="marker-num">00</span><span class="marker-label">From the Collective</span><span class="marker-rule"></span></div>
+    <h2 class="t-serif-lg reveal" style="margin-bottom:36px;">Welcome to the weirdest,<br><em>most intentional place</em><br>in downtown Birmingham.</h2>
+    <div class="t-body reveal">
+      <p>Shop 2214 is a building at 2214 2nd Ave N where we built something that didn't exist yet. We are one shop with two concepts: Grounds and basic. Same address, shared walls, and deeply aligned values.</p>
+      <p>Your first month is structured. You'll start in Grounds before moving into basic. By day 30, you'll understand the whole ecosystem.</p>
+      <p class="t-sig">We're glad you're here.</p>
+    </div>
+  </div>
+</section>
+
+<section id="concepts" class="bg-off wrap-full">
+  <div style="max-width:var(--max); margin:0 auto;">
+    <div class="marker reveal"><span class="marker-num">01</span><span class="marker-label">The Concepts</span><span class="marker-rule"></span></div>
+    <h2 class="t-display reveal">ONE SHOP.<br><span class="it">Two concepts.</span></h2>
+  </div>
+  <div class="concepts reveal" style="max-width:var(--max); margin:40px auto 0;">
+    <div class="concept-card">
+      <div class="cc-bar"></div>
+      <p class="cc-tag">Concept 01</p>
+      <p class="cc-name">Grounds</p>
+      <p class="cc-body">Specialty coffee bar and bonbon counter. Black-owned. Queer-owned. No dairy—oat, almond, macadamia only.</p>
+      <a class="cc-social" href="#">@groundsbhm · groundsbhm.com</a>
+    </div>
+    <div class="concept-card">
+      <div class="cc-bar" style="background:var(--mid);"></div>
+      <p class="cc-tag">Concept 02</p>
+      <p class="cc-name">basic.</p>
+      <p class="cc-body">Slow fashion and ethical goods. Every brand is ethically produced in dignified conditions.</p>
+      <a class="cc-social" href="#">@abasicshop · abasicshop.com</a>
+    </div>
+  </div>
+</section>
+
+<section id="founders" class="bg-white wrap-full">
+  <div style="max-width:var(--max); margin:0 auto;">
+    <div class="marker reveal"><span class="marker-num">02</span><span class="marker-label">The Founders</span><span class="marker-rule"></span></div>
+    <h2 class="t-display reveal">THE<br><span class="outline">FOUNDERS</span></h2>
+    
+    <div class="history-band reveal">
+      <div class="hist-year">2016<br>—<br>Now</div>
+      <div class="hist-body">
+        <p><strong>basic.</strong> launched in 2016 (Lacey Woodroof). <strong>Grounds</strong> opened in 2023 (Reggie Collier & Tyler Hatcher). Together with Gabby Holloway and Marisa Mitchell, this collective runs Shop 2214.</p>
+      </div>
+    </div>
+
+    <div class="fc-grounds-row reveal" style="margin-top:40px;">
+      <div class="founder-card">
+        <div class="fc-divider"></div>
+        <p class="fc-brand">☕ Grounds</p>
+        <p class="fc-name">Reggie Collier</p>
+        <p class="fc-bio">Certified chocolate expert and beverage lead. Curates with intention.</p>
+      </div>
+      <div class="founder-card">
+        <div class="fc-divider"></div>
+        <p class="fc-brand">☕ Grounds</p>
+        <p class="fc-name">Tyler Hatcher</p>
+        <p class="fc-bio">Brand architecture and community storytelling. 40 Under 40.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="checklist" class="bg-paper wrap-full checklist-section">
+  <div style="max-width:var(--max); margin:0 auto;">
+    <div class="marker reveal"><span class="marker-num">03</span><span class="marker-label">Onboarding</span><span class="marker-rule"></span></div>
+    <h2 class="t-display reveal">30 DAY<br><span class="outline">CHECKLIST</span></h2>
+
+    <div class="progress-row reveal" style="margin-top:36px;">
+      <div class="progress-track">
+        <div class="progress-fill" id="pFill"></div>
+        <div class="progress-dot" id="pDot"></div>
+      </div>
+      <span class="progress-lbl" id="pText">0 / 0 complete</span>
+    </div>
+
+    <div class="cl-columns reveal">
+      <div>
+        <div class="cl-group">
+          <p class="cl-group-label">Week 1 — Grounds</p>
+          <div class="cl-item"><input type="checkbox" class="cbox"><label>Complete employment paperwork (W-4, I-9)</label></div>
+          <div class="cl-item"><input type="checkbox" class="cbox"><label>POS training and first transactions</label></div>
+          <div class="cl-item"><input type="checkbox" class="cbox"><label>Learn milk policy: No Dairy</label></div>
+        </div>
+      </div>
+      <div>
+        <div class="cl-group">
+          <p class="cl-group-label">Week 3 — basic.</p>
+          <div class="cl-item"><input type="checkbox" class="cbox"><label>Transition to retail floor training</label></div>
+          <div class="cl-item"><input type="checkbox" class="cbox"><label>Learn the Brand Roster & Ethical Ethos</label></div>
+          <div class="cl-item"><input type="checkbox" class="cbox"><label>Day 30 check-in with Founders</label></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal" style="text-align: center; margin-top: 60px;">
+        <button id="submitBtn">Notify Founders of Completion</button>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div><p class="sf-col-title">Grounds</p><p class="sf-col-body">hey@groundsbhm.com<br>@groundsbhm</p></div>
+  <div><p class="sf-col-title">basic.</p><p class="sf-col-body">abasicshop.com<br>@abasicshop</p></div>
+  <p class="sf-wordmark">Shop 2214</p>
+</footer>
+
+<script>
+// ══ SCROLL REVEAL ════════════════════════════════
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } });
+}, { threshold: 0.07 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// ══ CHECKLIST LOGIC ══════════════════════════════
+const boxes = document.querySelectorAll('.cbox');
+const fill = document.getElementById('pFill');
+const dot = document.getElementById('pDot');
+const txt = document.getElementById('pText');
+const submitBtn = document.getElementById('submitBtn');
+
+function updateUI(isInitialLoad = false) {
+  const done = [...boxes].filter(b => b.checked).length;
+  const total = boxes.length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  
+  fill.style.width = pct + '%';
+  dot.style.left = pct + '%';
+  
+  if (done === total && total > 0) {
+    txt.textContent = "All done. You're ready. ✓";
+    submitBtn.style.display = 'inline-block';
+    if (!isInitialLoad) {
+        confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#111111', '#7A7A7A', '#C4C4C4'] });
+    }
+  } else {
+    txt.textContent = `${done} / ${total} complete`;
+    submitBtn.style.display = 'none';
+  }
+
+  const state = [...boxes].map(b => b.checked);
+  localStorage.setItem('shop2214_progress', JSON.stringify(state));
+}
+
+// Load State
+const savedState = JSON.parse(localStorage.getItem('shop2214_progress'));
+if (savedState) {
+  boxes.forEach((box, index) => { if (savedState[index] !== undefined) box.checked = savedState[index]; });
+}
+
+// Listeners
+boxes.forEach(box => box.addEventListener('change', () => updateUI(false)));
+document.querySelectorAll('.cl-item').forEach(row => {
+  row.addEventListener('click', (e) => {
+    const cb = row.querySelector('input');
+    if (e.target !== cb) { cb.checked = !cb.checked; updateUI(false); }
+  });
+});
+
+submitBtn.onclick = () => {
+    const name = prompt("Please enter your name:");
+    if (!name) return;
+    const subject = encodeURIComponent(`Onboarding Complete: ${name}`);
+    const body = encodeURIComponent(`Hi Team,\\n\\nThis is ${name}. I've completed the Shop 2214 Welcome Packet!\\n\\nDate: ${new Date().toLocaleDateString()}`);
+    window.location.href = `mailto:hey@groundsbhm.com?subject=${subject}&body=${body}`;
+};
+
+updateUI(true);
+</script>
+</body>
+</html>
+"""
+
+# Save to a file
+with open("shop2214-welcome-packet.html", "w") as f:
+    f.write(html_content)
